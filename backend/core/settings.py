@@ -54,6 +54,8 @@ MIDDLEWARE = [
     # Mide cada petición (cabecera Server-Timing) y registra las lentas.
     'core.middleware.RequestTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # Sirve los estáticos del /admin en producción (Render no tiene un servidor web aparte).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     # Comprime las respuestas JSON de más de 200 bytes (listados, historial, catálogo).
     'django.middleware.gzip.GZipMiddleware',
     'corsheaders.middleware.CorsMiddleware',
@@ -100,6 +102,8 @@ DATABASES = {
         # detrás de un pool (PgBouncer o el del proveedor), este valor se mantiene.
         'CONN_MAX_AGE': env.int('DB_CONN_MAX_AGE', default=60),
         'CONN_HEALTH_CHECKS': True,
+        # Supabase exige SSL: en producción DB_SSLMODE=require. En local, «prefer» funciona con o sin SSL.
+        'OPTIONS': {'sslmode': env('DB_SSLMODE', default='prefer')},
     }
 }
 
@@ -159,6 +163,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 
 # Email
@@ -171,8 +180,12 @@ EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
 EMAIL_USE_SSL = env.bool('EMAIL_USE_SSL', default=False)
+# En Render (plan gratuito) el SMTP está bloqueado: con BREVO_API_KEY los correos salen por la API HTTPS de Brevo.
+BREVO_API_KEY = env('BREVO_API_KEY', default='')
 EMAIL_BACKEND = env('EMAIL_BACKEND', default=(
-    'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST else 'django.core.mail.backends.console.EmailBackend'
+    'core.email_brevo.BrevoEmailBackend' if BREVO_API_KEY
+    else 'django.core.mail.backends.smtp.EmailBackend' if EMAIL_HOST
+    else 'django.core.mail.backends.console.EmailBackend'
 ))
 EMAIL_IN_BACKGROUND = True
 # Un servidor de correo que no responde no puede bloquear al sistema.
@@ -200,9 +213,23 @@ AUTH_USER_MODEL = 'users.User'
 # Permitir que React (Vite) consuma la API
 CORS_ALLOW_HEADERS = (*default_headers, 'x-background-request')
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-]
+# En producción, la URL del frontend (p. ej. https://dentalsense.vercel.app), separadas por comas.
+CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=['http://localhost:5173'])
+CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+
+# Tareas programadas por HTTP (cron externo): POST /api/internal/run-jobs/ con la cabecera X-Cron-Secret.
+CRON_SECRET = env('CRON_SECRET', default='')
+
+# Producción detrás del proxy HTTPS de Render.
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = env.bool('SECURE_SSL_REDIRECT', default=True)
+    # La comprobación de salud de Render entra por HTTP interno: no se redirige.
+    SECURE_REDIRECT_EXEMPT = [r'^api/health/$']
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=3600)
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 REST_FRAMEWORK = {
     # Todos los listados van paginados; el cliente puede pedir hasta 100 por página (?page_size=).

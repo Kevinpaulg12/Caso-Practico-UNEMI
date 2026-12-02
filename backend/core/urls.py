@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
+from core.views_ops import HealthView, RunJobsView
 from medical_monitor.views import (
     ClinicalEvolutionSummaryViewSet,
     ConsultationCreateView,
@@ -63,6 +64,8 @@ router.register(r'medication-guides', MedicationGuideViewSet, basename='medicati
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/health/', HealthView.as_view(), name='health'),
+    path('api/internal/run-jobs/', RunJobsView.as_view(), name='run-jobs'),
     path('api/token/', LoginView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', RefreshView.as_view(), name='token_refresh'),
     path('api/patients/', PatientCreateView.as_view(), name='patient-create'),

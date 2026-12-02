@@ -25,3 +25,8 @@ DATA_CACHE_SECONDS = 0
 # Las pruebas nunca llaman al modelo real: las que prueban la IA simulan el cliente.
 AI_ENABLED = False
 AI_IN_BACKGROUND = False
+# Sin collectstatic en las pruebas: los estáticos se sirven sin manifiesto.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+}

@@ -10,3 +10,5 @@ spacy>=3.8.7,<3.9
 google-genai==3.3.0
 redis==5.2.1
 click==8.1.8
+gunicorn==23.0.0
+whitenoise==6.9.0
