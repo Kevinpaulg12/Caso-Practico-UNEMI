@@ -27,8 +27,8 @@ import {
 
 function TreatmentCard({ prescription, onShowEffects }) {
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow [overflow-wrap:anywhere]">
-      <div className="flex items-start gap-3.5">
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow sm:p-5 [overflow-wrap:anywhere]">
+      <div className="flex items-start gap-3 sm:gap-3.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
           <IconPill className="h-5 w-5" />
         </span>
@@ -75,8 +75,8 @@ function TreatmentCard({ prescription, onShowEffects }) {
 function CarePlanCard({ plan }) {
   const typeLabel = plan.treatment_type_label || 'Cuidado';
   return (
-    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow [overflow-wrap:anywhere]">
-      <div className="flex items-start gap-3.5">
+    <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow sm:p-5 [overflow-wrap:anywhere]">
+      <div className="flex items-start gap-3 sm:gap-3.5">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
           <IconCheckCircle className="h-5 w-5" />
         </span>
@@ -220,7 +220,7 @@ export default function Prescriptions() {
         {/* Las secciones inactivas se ocultan sin desmontarse: un mensaje a medio escribir no se pierde. */}
         <div id="seccion-tratamiento" hidden={section !== 'tratamiento'} className={`${section === 'tratamiento' ? 'grid' : 'hidden'} ds-enter grid-cols-1 gap-6 lg:grid-cols-12`}>
           <div className="min-w-0 space-y-6 lg:col-span-8">
-            <section className="flex items-start gap-3.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:gap-3.5 sm:p-5">
               <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                 <IconSparkles className="h-5 w-5" />
               </span>
@@ -244,9 +244,9 @@ export default function Prescriptions() {
             {activePlan && <TreatmentProgress plan={activePlan} />}
 
             <section aria-labelledby="indicaciones-titulo">
-              <header className="mb-3 flex items-center justify-between">
+              <header className="mb-3 flex items-start justify-between gap-2">
                 <h2 id="indicaciones-titulo" className="text-sm font-bold text-slate-900">Tratamiento y Medicación Indicada</h2>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-600">
                   {indications} {indications === 1 ? 'indicación' : 'indicaciones'}
                 </span>
               </header>

@@ -40,7 +40,7 @@ export default function CareChecklist({ canReport }) {
   if (state.status === 'error') return <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-xs text-rose-700">No se pudieron cargar tus cuidados.</p>;
 
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-sm font-bold text-slate-900">Mis cuidados de hoy</h2>
         <p className="text-xs text-slate-500">Marca lo que ya hiciste. Tu odontólogo ve cuánto cumples tus indicaciones.</p>
         {!canReport || state.items.length === 0 ? (
@@ -56,7 +56,7 @@ export default function CareChecklist({ canReport }) {
                 </label>
               ))}
             </fieldset>
-            <button type="submit" disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">
+            <button type="submit" disabled={saving} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50 sm:w-auto sm:py-2.5 sm:text-xs">
               <IconCheckCircle className="h-4 w-4" /> {saving ? 'Guardando...' : 'Guardar mis cuidados de hoy'}
             </button>
             {message && <p role="status" className="text-xs font-semibold text-emerald-700">{message}</p>}

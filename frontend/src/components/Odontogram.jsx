@@ -144,14 +144,17 @@ export default function Odontogram({ value = [], onChange, readOnly = false, den
           ))}
         </div>
       )}
-      <figure className="space-y-1 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      {/* En un celular no se encoge hasta volver ilegibles los números: se desliza de lado. */}
+      <figure className="overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200 bg-slate-50 p-3">
         <figcaption className="sr-only">Odontograma: arcada superior e inferior vistas de frente; la derecha del paciente está a la izquierda.</figcaption>
-        <p aria-hidden="true" className="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          <span>Derecha</span><span>Superior</span><span>Izquierda</span>
-        </p>
-        <Arch {...shared} halves={charts.upper} upper label="Arcada superior" />
-        <Arch {...shared} halves={charts.lower} upper={false} label="Arcada inferior" />
-        <p aria-hidden="true" className="text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">Inferior</p>
+        <div className="min-w-[24rem] space-y-1">
+          <p aria-hidden="true" className="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <span>Derecha</span><span>Superior</span><span>Izquierda</span>
+          </p>
+          <Arch {...shared} halves={charts.upper} upper label="Arcada superior" />
+          <Arch {...shared} halves={charts.lower} upper={false} label="Arcada inferior" />
+          <p aria-hidden="true" className="text-center text-[10px] font-semibold uppercase tracking-wider text-slate-400">Inferior</p>
+        </div>
       </figure>
       <p className="mt-1.5 text-[11px] text-slate-500" aria-live="polite">
         {value.length ? `Piezas: ${selectedNames.join('; ')}` : readOnly ? 'Sin piezas registradas.' : 'Ninguna pieza seleccionada (opcional para tratamientos de toda la boca).'}

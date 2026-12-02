@@ -43,7 +43,7 @@ export default function PlainInstructions({ planId }) {
 
   const content = explanation?.content;
   return (
-    <section className="rounded-2xl border border-violet-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-violet-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-600 text-white"><IconSparkles className="h-4 w-4" /></span>

@@ -100,7 +100,7 @@ export default function Login() {
 
   return (
     <div className="min-h-[100svh] bg-[#f7f9fe] text-[#12233d]">
-      <header className="flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/80 backdrop-blur px-5 shadow-sm sm:px-8">
+      <header className="flex h-14 items-center justify-between border-b border-slate-200/80 bg-white/80 backdrop-blur px-4 shadow-sm sm:px-8">
         <p className="flex items-center gap-2.5">
           <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
             <IconTooth className="h-5 w-5" />
@@ -117,37 +117,29 @@ export default function Login() {
         </p>
       </header>
 
-      <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-7xl items-center px-4 py-8 sm:px-10 sm:py-10 lg:px-12">
-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <section className="lg:col-span-7">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
+      {/*
+        Móvil: titular breve, formulario y, al final, lo que ofrece el portal; quien entra a iniciar
+        sesión no tiene que desplazarse para encontrar el formulario. Escritorio: texto a la izquierda
+        y formulario a la derecha.
+      */}
+      <main className="mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-7xl items-center px-4 py-6 sm:px-10 sm:py-10 lg:px-12">
+        <div className="grid w-full grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-x-14 lg:gap-y-6">
+          <section className="mx-auto w-full max-w-md lg:col-span-7 lg:row-start-1 lg:mx-0 lg:max-w-xl lg:self-end">
+            <p className="mb-4 hidden items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 sm:inline-flex">
               <IconSparkles className="h-3.5 w-3.5" />
               Seguimiento de tu tratamiento dental
             </p>
-            <h1 className="max-w-xl text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+            <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
               Tu tratamiento dental acompañado día a día
             </h1>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:mt-4 sm:text-base">
               Ortodoncia, endodoncia, implantes, cirugía o cualquier tratamiento: tu odontólogo sigue tu
               evolución con ayuda del procesamiento de lenguaje natural y la inteligencia artificial.
             </p>
-            <ul className="mt-6 space-y-3">
-              {features.map((feature) => (
-                <li key={feature.title} className="flex max-w-xl items-start gap-3 rounded-xl border border-slate-200/60 bg-white/60 p-3">
-                  <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                    <FeatureIcon type={feature.icon} />
-                  </span>
-                  <div className="text-xs leading-snug text-slate-600">
-                    <h2 className="font-bold text-slate-800">{feature.title}</h2>
-                    <p className="mt-0.5">{feature.description}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
           </section>
 
-          <section aria-labelledby="login-title" className="w-full lg:col-span-5">
-            <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-lg shadow-slate-100 sm:p-8">
+          <section aria-labelledby="login-title" className="w-full lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:self-center">
+            <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg shadow-slate-100 sm:p-8">
               <header className="mb-6 text-center">
                 <span aria-hidden="true" className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-600 shadow-sm">
                   <IconTooth className="h-6 w-6" />
@@ -212,9 +204,10 @@ export default function Login() {
                 )}
 
                 <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
                     <label htmlFor="password" className="text-xs font-bold text-slate-700">Contraseña</label>
-                    <button type="button" onClick={() => setShowRecovery(true)} className="text-[11px] font-semibold text-blue-600 hover:underline">
+                    {/* Área táctil más alta que el texto, sin mover la fila. */}
+                    <button type="button" onClick={() => setShowRecovery(true)} className="-my-2 py-2 text-xs font-semibold text-blue-600 hover:underline sm:text-[11px]">
                       ¿Olvidaste tu contraseña?
                     </button>
                   </div>
@@ -289,6 +282,20 @@ export default function Login() {
               </footer>
             </div>
           </section>
+
+          <ul aria-label="Qué ofrece el portal" className="mx-auto w-full max-w-md space-y-3 lg:col-span-7 lg:col-start-1 lg:row-start-2 lg:mx-0 lg:max-w-xl lg:self-start">
+            {features.map((feature) => (
+              <li key={feature.title} className="flex items-start gap-3 rounded-xl border border-slate-200/60 bg-white/60 p-3">
+                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                  <FeatureIcon type={feature.icon} />
+                </span>
+                <div className="text-xs leading-snug text-slate-600">
+                  <h2 className="font-bold text-slate-800">{feature.title}</h2>
+                  <p className="mt-0.5">{feature.description}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </main>
     </div>

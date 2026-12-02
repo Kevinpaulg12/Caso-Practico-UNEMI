@@ -14,17 +14,19 @@ const ACCENTS = {
  *
  * navigation: [{ path, label, icon, badge? }]; `current` es el path de la sección abierta.
  * banner: franja fija bajo la cabecera (p. ej. el aviso de urgencias); floating: elemento fijo en pantalla.
+ * mobileNav: 'select' (menús largos) o 'tabs' (barra inferior al alcance del pulgar, para pocos módulos).
  */
 export default function PanelLayout({
   home, badge, tagline, area, menuLabel, accent = 'blue',
   navigation, current, fallbackName, fallbackTitle,
-  title, subtitle, headerExtra, banner, floating, children,
+  title, subtitle, headerExtra, banner, floating, mobileNav = 'select', children,
 }) {
   const navigate = useNavigate();
   // El perfil ya lo cargó la sesión: el layout no vuelve a pedirlo en cada pantalla.
   const { user } = useAuth() ?? {};
   const colors = ACCENTS[accent];
   const displayName = user?.full_name || user?.username || fallbackName;
+  const tabs = mobileNav === 'tabs';
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
@@ -95,8 +97,9 @@ export default function PanelLayout({
           </footer>
         </aside>
 
-        <main id="contenido" className="min-w-0 p-4 sm:p-6 lg:p-8">
-          <nav aria-label={`${menuLabel} (móvil)`} className="mb-5 lg:hidden print:hidden">
+        {/* Con barra inferior, el final de la página no queda tapado por ella. */}
+        <main id="contenido" className={`min-w-0 p-4 sm:p-6 lg:p-8 ${tabs ? 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8' : ''}`}>
+          {!tabs && <nav aria-label={`${menuLabel} (móvil)`} className="mb-5 lg:hidden print:hidden">
             <label htmlFor="panel-navigation" className="sr-only">Ir a la sección</label>
             <select
               id="panel-navigation"
@@ -109,7 +112,7 @@ export default function PanelLayout({
                 <option key={item.path} value={item.path}>{item.label}</option>
               ))}
             </select>
-          </nav>
+          </nav>}
 
           <div className="mx-auto max-w-[1240px]">
             {title && (
@@ -123,6 +126,36 @@ export default function PanelLayout({
           </div>
         </main>
       </div>
+
+      {tabs && (
+        <nav
+          aria-label={`${menuLabel} (móvil)`}
+          className="ds-tabbar fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden"
+        >
+          <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${navigation.length}, minmax(0, 1fr))` }}>
+            {navigation.map(({ path, label, icon: Icon, badge: count }) => {
+              const isActive = current === path;
+              return (
+                <li key={path}>
+                  <Link
+                    to={path}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex min-h-[3.5rem] flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-semibold ${isActive ? 'text-blue-700' : 'text-slate-500'}`}
+                  >
+                    <span className={`relative flex h-7 w-12 items-center justify-center rounded-full transition-colors ${isActive ? 'bg-blue-100' : ''}`}>
+                      <Icon className="h-5 w-5" />
+                      {count ? (
+                        <span className="absolute -top-1 right-1 min-w-[1.1rem] rounded-full bg-rose-600 px-1 text-center text-[10px] leading-[1.1rem] text-white">{count}</span>
+                      ) : null}
+                    </span>
+                    <span className="max-w-full truncate">{label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }

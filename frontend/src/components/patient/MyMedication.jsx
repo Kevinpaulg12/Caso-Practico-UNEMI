@@ -9,7 +9,7 @@ export default function MyMedication({ prescriptions }) {
   const past = prescriptions.filter((item) => !item.is_active);
 
   return (
-    <section aria-labelledby="mi-medicacion" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section aria-labelledby="mi-medicacion" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <header className="flex items-start gap-3">
         <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
           <IconPill className="h-5 w-5" />

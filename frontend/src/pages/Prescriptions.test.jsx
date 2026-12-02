@@ -82,8 +82,10 @@ describe('Portal del paciente', () => {
     expect(menuLink('Asistente')).toHaveAttribute('href', '/panel-paciente?seccion=asistente');
     expect(visibleSection()).toEqual(['asistente']);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Asistente');
-    // En móvil el mismo menú es un selector.
-    fireEvent.change(screen.getByLabelText('Ir a la sección'), { target: { value: '/panel-paciente?seccion=cuidados' } });
+    // En móvil el mismo menú es una barra de pestañas inferior.
+    const tabBar = screen.getByRole('navigation', { name: 'Mi seguimiento (móvil)' });
+    expect(within(tabBar).getByRole('link', { name: /Asistente/ })).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(within(tabBar).getByRole('link', { name: /Mis cuidados/ }));
     expect(visibleSection()).toEqual(['cuidados']);
     expect(screen.getByRole('heading', { name: 'Mi medicación' })).toBeInTheDocument();
     expect(api.get.mock.calls.map(([url]) => url)).not.toContain('/patient-reports/');

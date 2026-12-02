@@ -22,7 +22,7 @@ export default function TreatmentProgress({ plan }) {
   const primary = (plan.teeth ?? []).some((tooth) => tooth >= 51);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-sm font-bold text-slate-900">Mi tratamiento</h2>

@@ -57,7 +57,7 @@ export default function ConfirmDialog({
   if (!open) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-center">
       <div aria-hidden="true" onClick={busy ? undefined : onCancel} className="ds-fade absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" />
       <section
         ref={panel}

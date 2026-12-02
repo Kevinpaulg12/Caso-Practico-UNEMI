@@ -123,6 +123,22 @@ details[open] > :not(summary) {
   animation: account-menu-in 160ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
 }
 
+/* Mientras se escribe, el teclado ya ocupa media pantalla: la barra inferior se retira. */
+@media (max-width: 1023px) {
+  body:has(:is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), textarea):focus) .ds-tabbar {
+    display: none;
+  }
+}
+
+/* Fila desplazable de atajos en móvil: se desliza con el dedo, sin barra visible. */
+.ds-scroll-row {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ds-scroll-row::-webkit-scrollbar {
+  display: none;
+}
+
 /* Las utilidades text-xs anulan los 16px de arriba; en móvil iOS haría zoom al enfocar. */
 @media (max-width: 640px) {
   input,

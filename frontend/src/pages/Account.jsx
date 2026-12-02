@@ -122,7 +122,8 @@ export default function Account() {
     </Layout>
   );
 
-  const tabClass = (active, disabled) => `flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-bold transition ${
+  // En móvil las dos pestañas se reparten el ancho: no se salen de la pantalla.
+  const tabClass = (active, disabled) => `flex w-full items-center justify-center gap-2 border-b-2 px-2 py-2.5 text-center text-xs font-bold leading-tight transition sm:w-auto sm:px-4 ${
     active ? 'border-blue-600 text-blue-700' : `border-transparent text-slate-500 ${disabled ? 'cursor-not-allowed opacity-50' : 'hover:text-slate-800'}`
   }`;
 
@@ -130,7 +131,7 @@ export default function Account() {
     <Layout {...page}>
       <div className="mx-auto max-w-[1000px]">
         <nav aria-label="Secciones de la cuenta" className="mb-6 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200">
-          <ul className="flex gap-2">
+          <ul className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:gap-2">
             <li>
               <button
                 type="button"
@@ -139,7 +140,7 @@ export default function Account() {
                 disabled={firstLogin}
                 className={tabClass(activeTab === 'profile', firstLogin)}
               >
-                <IconUser className="h-4 w-4" />
+                <IconUser className="h-4 w-4 shrink-0" />
                 Información del perfil
               </button>
             </li>
@@ -150,13 +151,13 @@ export default function Account() {
                 onClick={() => setSearchParams({ section: 'security' })}
                 className={tabClass(activeTab === 'security', false)}
               >
-                <IconLock className="h-4 w-4" />
+                <IconLock className="h-4 w-4 shrink-0" />
                 Seguridad y contraseña
               </button>
             </li>
           </ul>
           {!firstLogin && (
-            <Link to={homePath} className="inline-flex items-center gap-1.5 mb-1.5 hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:inline-block">
+            <Link to={homePath} className="mb-1.5 hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:inline-flex">
               <IconArrowLeft className="h-3.5 w-3.5 shrink-0" />Volver al panel
             </Link>
           )}
@@ -176,7 +177,7 @@ export default function Account() {
           </p>
         )}
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
           {activeTab === 'profile' ? (
             <form onSubmit={saveProfile} className="space-y-5">
               <header>
@@ -200,7 +201,7 @@ export default function Account() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold sm:w-auto sm:py-2.5 sm:text-xs text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <IconSave className="h-3.5 w-3.5 shrink-0" />{saving ? 'Guardando...' : 'Guardar cambios'}
                 </button>
@@ -225,7 +226,7 @@ export default function Account() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-1.5 mt-2 rounded-xl bg-blue-600 px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold sm:w-auto sm:py-2.5 sm:text-xs text-white shadow-sm transition hover:bg-blue-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <IconLock className="h-3.5 w-3.5 shrink-0" />{saving ? 'Actualizando...' : 'Actualizar contraseña'}
               </button>

@@ -11,6 +11,7 @@ export default function PatientLayout({ section, badges = {}, title, subtitle, c
       tagline="Portal Paciente"
       area="Mi seguimiento"
       menuLabel="Mi seguimiento"
+      mobileNav="tabs"
       navigation={PATIENT_SECTIONS.map(({ id, label, icon }) => ({
         path: patientSectionPath(id), label, icon, badge: badges[id] || null,
       }))}
