@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import DoctorLayout from '../components/DoctorLayout';
 import ChartLoading from '../components/charts/ChartLoading';
 import api from '../services/api';
-import { IconDownload, IconPrinter } from '../components/Icons';
-import IconButton from '../components/IconButton';
+import { IconAlertTriangle, IconCalendar, IconDownload, IconFileText } from '../components/Icons';
 
 // D3 se descarga solo al abrir el informe.
 const PainByDayChart = lazy(() => import('../components/charts/ReportCharts').then((module) => ({ default: module.PainByDayChart })));
@@ -12,7 +11,25 @@ const SymptomChart = lazy(() => import('../components/charts/ReportCharts').then
 
 const RISK_LABELS = { Bajo: 'Evolución normal', Medio: 'En observación', Alto: 'Riesgo alto' };
 const RISK_COLORS = { Bajo: 'text-emerald-700', Medio: 'text-amber-700', Alto: 'text-rose-700' };
-const PERIODS = { 30: 'Últimos 30 días', 90: 'Últimos 90 días', 365: 'Último año' };
+const RISK_BADGES = { Alto: 'bg-rose-50 text-rose-700 border-rose-200', Medio: 'bg-amber-50 text-amber-800 border-amber-200' };
+const PERIODS = { month: 'Mes calendario', 30: 'Últimos 30 días', 90: 'Últimos 90 días', 365: 'Último año' };
+
+function currentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Se libera después: algunos navegadores todavía leen el enlace tras el clic.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function percent(value, total) {
   return total ? `${((value / total) * 100).toFixed(1)}%` : '0%';
@@ -20,11 +37,11 @@ function percent(value, total) {
 
 const longDate = (value) => (value ? new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
-function downloadCsv(report) {
+function downloadCsv(report, slug) {
   const activity = report.activity;
   const rows = [
     ['Indicador', 'Valor'],
-    ['Periodo (días)', report.days],
+    ['Periodo', report.period?.label ?? `${report.days} días`],
     ...(activity ? [
       ['Tratamientos iniciados', activity.treatments_started],
       ['Tratamientos en curso', activity.treatments_active],
@@ -55,24 +72,21 @@ function downloadCsv(report) {
     ] : []),
   ];
   const csv = rows.map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `informe-${report.days}-dias.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }), `informe-clinico-${slug}.csv`);
 }
 
 export default function Reports() {
-  const [days, setDays] = useState('30');
+  const [period, setPeriod] = useState('month');
+  const [month, setMonth] = useState(currentMonth);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
-  // Fecha de generación del PDF: se toma una vez al abrir el informe.
-  const [generatedAt] = useState(() => new Date());
+  const [downloading, setDownloading] = useState(false);
+  const params = period === 'month' ? { month } : { days: period };
+  const slug = period === 'month' ? month : `ultimos-${period}-dias`;
 
   useEffect(() => {
     let stale = false;
-    api.get('/reports/summary/', { params: { days } })
+    api.get('/reports/summary/', { params: period === 'month' ? { month } : { days: period } })
       .then(({ data }) => {
         if (stale) return;
         setReport(data);
@@ -84,7 +98,23 @@ export default function Reports() {
     return () => {
       stale = true;
     };
-  }, [days]);
+  }, [period, month]);
+
+  // El PDF lo arma el servidor: un documento A4 con lo que necesita el odontólogo, no una captura.
+  const downloadPdf = async () => {
+    setDownloading(true);
+    setError('');
+    try {
+      const { data } = await api.get('/reports/pdf/', { params, responseType: 'blob' });
+      saveFile(new Blob([data], { type: 'application/pdf' }), `informe-clinico-${slug}.pdf`);
+    } catch (requestError) {
+      setError(requestError.response?.status === 429
+        ? 'Generaste muchos informes en poco tiempo. Vuelve a intentarlo en unos minutos.'
+        : 'No se pudo generar el PDF. Vuelve a intentarlo.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const latestTotal = report ? Object.values(report.risk_distribution).reduce((sum, value) => sum + value, 0) : 0;
   const activity = report?.activity;
@@ -92,31 +122,65 @@ export default function Reports() {
   return (
     <DoctorLayout
       title="Informes clínicos"
-      subtitle="Los tratamientos que realizaste y cómo evolucionaron tus pacientes. Puedes imprimirlo o guardarlo en PDF."
+      subtitle="Los tratamientos que realizaste y cómo evolucionaron tus pacientes. Descárgalo en PDF para tu revisión mensual."
     >
-      <div className="mb-6 flex flex-wrap items-center justify-end gap-2.5 print:hidden">
-        <select
-          value={days}
-          onChange={(event) => setDays(event.target.value)}
-          aria-label="Periodo"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm outline-none"
-        >
-          {Object.entries(PERIODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-        <IconButton icon={IconPrinter} label="Imprimir / PDF" onClick={() => window.print()} />
-        <IconButton icon={IconDownload} tone="primary" label="Exportar CSV" disabled={!report} onClick={() => downloadCsv(report)} />
+      <div className="mb-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div className="flex flex-wrap items-end gap-2.5">
+          <label className="grid gap-1 text-[11px] font-semibold text-slate-600">
+            Periodo
+            <select
+              value={period}
+              onChange={(event) => setPeriod(event.target.value)}
+              className="min-h-[2.5rem] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            >
+              {Object.entries(PERIODS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+          {period === 'month' && (
+            <label className="grid gap-1 text-[11px] font-semibold text-slate-600">
+              Mes
+              <input
+                type="month"
+                value={month}
+                max={currentMonth()}
+                onChange={(event) => event.target.value && setMonth(event.target.value)}
+                className="min-h-[2.5rem] rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button
+            type="button"
+            onClick={() => downloadCsv(report, slug)}
+            disabled={!report}
+            className="inline-flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            <IconDownload className="h-4 w-4" />Exportar CSV
+          </button>
+          <button
+            type="button"
+            onClick={downloadPdf}
+            disabled={!report || downloading}
+            aria-busy={downloading || undefined}
+            className="inline-flex min-h-[2.5rem] items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50"
+          >
+            <IconFileText className="h-4 w-4" />{downloading ? 'Generando PDF...' : 'Descargar PDF'}
+          </button>
+        </div>
       </div>
 
       {error && <p role="alert" className="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
 
       {report && (
         <>
-          {/* Encabezado del PDF: quién, qué periodo y cuándo se generó. */}
-          <header className="mb-6 hidden border-b-2 border-slate-900 pb-3 print:block">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">DentalSense · Informe clínico</p>
-            <h1 className="text-xl font-black text-slate-900">Informe de tratamientos{activity?.doctor_name ? ` · Dr(a). ${activity.doctor_name}` : ''}</h1>
-            <p className="text-xs text-slate-600">{PERIODS[report.days] ?? `Últimos ${report.days} días`} · generado el {generatedAt.toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </header>
+          <p className="mb-5 text-xs text-slate-500">
+            {report.period?.label ?? `Últimos ${report.days} días`}
+            {report.period && ` · del ${longDate(report.period.since)} al ${longDate(report.period.until)}`}
+            {activity?.doctor_name && ` · Dr(a). ${activity.doctor_name}`}
+          </p>
+
+          <Attention rows={report.attention ?? []} controls={report.controls} />
 
           {activity && <Activity activity={activity} />}
 
@@ -128,7 +192,7 @@ export default function Reports() {
             <Metric title="Seguimiento promedio" value={report.average_followup_days === null ? '—' : `${report.average_followup_days} días`} detail="Del primer al último reporte" />
           </div>
 
-          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:break-inside-avoid print:shadow-none">
+          <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:break-inside-avoid print:shadow-none">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <h2 className="text-sm font-bold text-slate-900">Dolor promedio (EVA) por día de seguimiento</h2>
               <span className="rounded-full bg-rose-50 border border-rose-200 px-2.5 py-1 text-[10px] font-bold text-rose-700">
@@ -145,7 +209,7 @@ export default function Reports() {
           </section>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:break-inside-avoid print:shadow-none">
+            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:break-inside-avoid print:shadow-none">
               <h2 className="text-sm font-bold text-slate-900">Riesgo actual por paciente</h2>
               <div className="mt-4 space-y-1.5 text-xs">
                 {Object.entries(report.risk_distribution).map(([level, value]) => (
@@ -157,7 +221,7 @@ export default function Reports() {
               </div>
             </section>
 
-            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:break-inside-avoid print:shadow-none">
+            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:break-inside-avoid print:shadow-none">
               <h2 className="text-sm font-bold text-slate-900">Signos de alarma mencionados</h2>
               {report.top_symptoms.length === 0 ? (
                 <p className="mt-4 text-xs text-slate-500">Ningún reporte menciona signos de alarma.</p>
@@ -168,12 +232,73 @@ export default function Reports() {
               )}
             </section>
           </div>
-          <p className="mt-6 hidden text-[10px] text-slate-500 print:block">
-            Informe generado automáticamente a partir de las consultas, controles, recetas y reportes registrados en DentalSense. No reemplaza la historia clínica.
-          </p>
         </>
       )}
     </DoctorLayout>
+  );
+}
+
+// Lo que pide una acción va primero: pacientes en amarillo o rojo y controles atrasados.
+function Attention({ rows, controls }) {
+  const overdue = controls?.overdue ?? [];
+  const upcoming = controls?.upcoming ?? [];
+  if (!rows.length && !overdue.length && !upcoming.length) return null;
+  return (
+    <div className="mb-8 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <section aria-labelledby="requieren-atencion" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 id="requieren-atencion" className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <IconAlertTriangle className="h-4 w-4 text-rose-600" />Pacientes que requieren atención
+        </h2>
+        <p className="text-xs text-slate-500">Su último seguimiento del periodo quedó en amarillo o rojo.</p>
+        {rows.length === 0 ? (
+          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">Ningún paciente terminó el periodo en amarillo o rojo.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-slate-100">
+            {rows.map((row) => (
+              <li key={row.patient_id} className="grid gap-1.5 py-3 sm:grid-cols-[1fr_auto] sm:items-start sm:gap-4">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2">
+                    {row.treatment_id ? (
+                      <Link to={`/panel-doctor/tratamientos/${row.treatment_id}`} className="text-sm font-semibold text-slate-900 hover:text-blue-700 hover:underline">{row.patient_name}</Link>
+                    ) : <span className="text-sm font-semibold text-slate-900">{row.patient_name}</span>}
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${RISK_BADGES[row.risk_level]}`}>{RISK_LABELS[row.risk_level]}</span>
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {row.procedure}{row.day !== null && ` · día ${row.day}`}{row.pain_level !== null && ` · EVA ${row.pain_level}/10`}
+                  </p>
+                  {row.reasons.length > 0 && <p className="mt-1 text-xs text-slate-500">{row.reasons.join('; ')}</p>}
+                </div>
+                <p className="text-[11px] text-slate-500 sm:text-right">{longDate(row.last_report)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="controles" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <h2 id="controles" className="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <IconCalendar className="h-4 w-4 text-blue-600" />Controles
+        </h2>
+        <p className="text-xs text-slate-500">Atrasados y los de los próximos {controls?.window_days ?? 14} días.</p>
+        {overdue.length + upcoming.length === 0 ? (
+          <p className="mt-4 rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">No hay controles pendientes.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-slate-100 text-xs">
+            {[...overdue, ...upcoming].map((row) => (
+              <li key={row.treatment_id} className="flex items-start justify-between gap-3 py-2.5">
+                <span className="min-w-0">
+                  <Link to={`/panel-doctor/tratamientos/${row.treatment_id}`} className="block truncate font-semibold text-slate-900 hover:text-blue-700 hover:underline">{row.patient_name}</Link>
+                  <span className="block truncate text-slate-500">{row.procedure}</span>
+                </span>
+                <span className={`shrink-0 text-right ${row.days_left < 0 ? 'font-bold text-rose-700' : 'text-slate-600'}`}>
+                  {row.days_left < 0 ? `Atrasado ${-row.days_left} d` : row.days_left === 0 ? 'Hoy' : longDate(row.date)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
   );
 }
 
@@ -196,7 +321,7 @@ function Activity({ activity }) {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr] print:grid-cols-[1.4fr_1fr]">
-        <section aria-labelledby="por-procedimiento" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:break-inside-avoid print:shadow-none">
+        <section aria-labelledby="por-procedimiento" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:break-inside-avoid print:shadow-none">
           <h2 id="por-procedimiento" className="text-sm font-bold text-slate-900">Tratamientos por procedimiento</h2>
           {activity.by_procedure.length === 0 ? (
             <p className="mt-4 text-xs text-slate-500">No iniciaste tratamientos en este periodo.</p>
@@ -222,7 +347,7 @@ function Activity({ activity }) {
           )}
         </section>
 
-        <section aria-labelledby="mas-recetados" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:break-inside-avoid print:shadow-none">
+        <section aria-labelledby="mas-recetados" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:break-inside-avoid print:shadow-none">
           <h2 id="mas-recetados" className="text-sm font-bold text-slate-900">Medicamentos más recetados</h2>
           {activity.top_medications.length === 0 ? (
             <p className="mt-4 text-xs text-slate-500">No emitiste recetas en este periodo.</p>
@@ -241,7 +366,7 @@ function Activity({ activity }) {
         </section>
       </div>
 
-      <section aria-labelledby="detalle-tratamientos" className="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm print:shadow-none">
+      <section aria-labelledby="detalle-tratamientos" className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 print:shadow-none">
         <h2 id="detalle-tratamientos" className="text-sm font-bold text-slate-900">Detalle de tratamientos</h2>
         <p className="text-xs text-slate-500">Cada tratamiento que iniciaste en el periodo, con sus controles, medicación y alertas.</p>
         {activity.treatments.length === 0 ? (

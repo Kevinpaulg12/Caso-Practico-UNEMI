@@ -7,7 +7,7 @@ from datetime import timedelta
 from io import StringIO
 
 from django.conf import settings
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -227,7 +227,10 @@ class RF02AlertLevelTests(RequirementsTestCase):
 class RNF02LatencyTests(RequirementsTestCase):
     def test_reports_answer_within_200_ms_and_leave_no_data(self):
         output = StringIO()
-        call_command('measure_report_latency', requests=20, stdout=output)
+        try:
+            call_command('measure_report_latency', requests=20, stdout=output)
+        except CommandError as error:
+            self.fail(f'{error}\n{output.getvalue()}')
         self.assertIn('CUMPLE', output.getvalue())
         self.assertFalse(User.objects.filter(username='latencia.paciente').exists())
         self.assertEqual(PatientReport.objects.count(), 0)

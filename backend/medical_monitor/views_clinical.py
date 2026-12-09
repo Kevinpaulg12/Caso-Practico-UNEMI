@@ -1,4 +1,3 @@
-from collections import Counter, defaultdict
 from datetime import timedelta
 
 from django.db import models, transaction
@@ -11,9 +10,13 @@ from rest_framework.views import APIView
 
 from users.models import User, patients_of
 
+from django.http import HttpResponse
+from rest_framework.throttling import ScopedRateThrottle
+
 from .audit import record_audit
 from .clinical_history import build_clinical_history
-from .doctor_report import treatment_report
+from .monthly_report import build_summary, parse_period
+from .report_pdf import build_pdf
 from .models import (
     AlertSettings,
     AuditEvent,
@@ -32,7 +35,6 @@ from .serializers_clinical import (
     InstructionPresetSerializer,
     MedicationGuideSerializer,
 )
-from .services import detect_symptoms
 
 
 class IsAdminRole(permissions.BasePermission):
@@ -169,59 +171,30 @@ def _scoped_doctor(request):
 
 
 class ReportsSummaryView(APIView):
+    """Informe del odontólogo: ?month=AAAA-MM (mes calendario) o ?days=N (últimos N días)."""
+
     def get(self, request):
         doctor = _scoped_doctor(request)
-        days = request.query_params.get('days', '30')
-        if not days.isdigit() or not 1 <= int(days) <= 3650:
-            raise ValidationError({'days': 'Indica un número de días válido.'})
-        since = timezone.now() - timedelta(days=int(days))
-        reports = list(
-            PatientReport.objects
-            .filter(patient__in=patients_of(doctor), created_at__gte=since)
-            .order_by('created_at', 'id')
-            .values('patient_id', 'pain_level', 'risk_level', 'message', 'created_at', 'postoperative_day')
-        )
+        return Response(build_summary(doctor, parse_period(request.query_params)))
 
-        by_patient = defaultdict(list)
-        symptoms = Counter()
-        for report in reports:
-            by_patient[report['patient_id']].append(report)
-            symptoms.update(detect_symptoms(report['message']))
 
-        pain_by_day = defaultdict(list)
-        followups = []
-        for items in by_patient.values():
-            first = timezone.localtime(items[0]['created_at']).date()
-            last = timezone.localtime(items[-1]['created_at']).date()
-            followups.append((last - first).days + 1)
-            for item in items:
-                # Día postoperatorio (0 = cirugía); los reportes antiguos usan los días desde el primero.
-                day = item['postoperative_day']
-                if day is None:
-                    day = (timezone.localtime(item['created_at']).date() - first).days
-                # En el seguimiento por conversación el paciente puede no haber dicho su dolor.
-                if day <= 14 and item['pain_level'] is not None:
-                    pain_by_day[day].append(item['pain_level'])
+class ReportsPdfView(APIView):
+    """El mismo informe como documento PDF para imprimir o archivar (no una captura de la pantalla)."""
 
-        latest_risk = Counter(items[-1]['risk_level'] for items in by_patient.values())
-        counts = Counter(report['risk_level'] for report in reports)
-        return Response({
-            'days': int(days),
-            'patients_monitored': len(by_patient),
-            'reports_total': len(reports),
-            'alerts_medium': counts['Medio'],
-            'alerts_high': counts['Alto'],
-            'average_followup_days': round(sum(followups) / len(followups), 1) if followups else None,
-            'risk_distribution': {level: latest_risk[level] for level in ('Bajo', 'Medio', 'Alto')},
-            'pain_by_day': [
-                {'day': day, 'average': round(sum(values) / len(values), 1), 'reports': len(values)}
-                for day, values in sorted(pain_by_day.items())
-            ],
-            'top_symptoms': [{'label': label, 'count': count} for label, count in symptoms.most_common(5)],
-            'high_pain_threshold': AlertSettings.load().high_pain,
-            # Lo que hizo el odontólogo en el periodo: tratamientos, controles, recetas y altas.
-            'activity': treatment_report(doctor, since),
-        })
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'reports'
+
+    def get(self, request):
+        doctor = _scoped_doctor(request)
+        period = parse_period(request.query_params)
+        name = doctor.get_full_name() or doctor.username
+        content = build_pdf(build_summary(doctor, period), name)
+        record_audit(request.user, f'Descargó el informe clínico en PDF ({period.label})', 'Informes')
+        slug = period.month or f'ultimos-{period.days}-dias'
+        response = HttpResponse(content, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="informe-clinico-{slug}.pdf"'
+        response['Cache-Control'] = 'no-store'
+        return response
 
 
 class DischargeListView(APIView):

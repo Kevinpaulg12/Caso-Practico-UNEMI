@@ -287,6 +287,22 @@ describe('Mi tratamiento', () => {
     expect(await screen.findByText('Según tus indicaciones: dieta blanda.')).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('/treatment-plans/5/ask/', { question: '¿Puedo comer pan?' });
   });
+
+  it('muestra qué esperar hoy y responde las preguntas sugeridas con un toque', async () => {
+    await show({
+      '/treatment-plans/5/explanation/': {
+        source: 'llm', content: { resumen: 'Te sacaron una muela.', hoy: 'Hoy vas por el día 2: aún puede haber inflamación.',
+          pasos: [], que_evitar: [], medicacion: [], cuando_llamar: [], preguntas_sugeridas: ['¿Puedo tomar café?'] },
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Explícamelo fácil' }));
+    expect(await screen.findByText('Hoy vas por el día 2: aún puede haber inflamación.')).toBeInTheDocument();
+    api.post.mockResolvedValue({ data: { answer: 'Por ahora prefiérelo tibio.', grounded: true, source: 'llm' } });
+    fireEvent.click(screen.getByRole('button', { name: '¿Puedo tomar café?' }));
+    expect(await screen.findByText('Por ahora prefiérelo tibio.')).toBeInTheDocument();
+    expect(screen.getByText(/Respuesta redactada con IA/)).toBeInTheDocument();
+    expect(api.post).toHaveBeenCalledWith('/treatment-plans/5/ask/', { question: '¿Puedo tomar café?' });
+  });
 });
 
 describe('Asistente conversacional', () => {
@@ -402,6 +418,19 @@ describe('Mis cuidados', () => {
     fireEvent.click(screen.getByRole('button', { name: /Guardar mis cuidados/ }));
     expect(await screen.findByText(/cumpliste el 50 %/)).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith('/care-checkins/', { items: { 'Frío local': true, 'Dieta blanda': false } });
+  });
+
+  it('muestra el avance en vivo, permite marcar todo y resume la semana', async () => {
+    await show(undefined, 'Mis cuidados');
+    expect(await screen.findByText('0 de 2 hechos')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Frío local'));
+    expect(screen.getByText('1 de 2 hechos')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Cuidados de hoy cumplidos' })).toHaveAttribute('aria-valuenow', '50');
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar todo' }));
+    expect(screen.getByText(/Cumpliste todos tus cuidados de hoy/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Desmarcar todo' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tus últimos 7 días' })).toBeInTheDocument();
+    expect(screen.getByText('Aún sin registros esta semana')).toBeInTheDocument();
   });
 
   it('sin receta vigente lo dice', async () => {

@@ -29,6 +29,7 @@ from ..models import AIInteraction, AppointmentRequest, AssistantConversation, A
 from ..nlp import affirmed_symptoms, care_mentions, extract_entities, longest_duration, plain
 from ..reports import NO_ACTIVE_PLAN, latest_plan, record_daily_followup
 from .anonymize import mask, plan_context
+from . import guidelines
 from .client import AIUnavailable, structured_call, structured_stream
 from .explain import answer_question
 from .prompts import CARE_CATEGORIES, SYMPTOM_CATEGORIES, assistant_system
@@ -54,8 +55,12 @@ CARE_QUESTION = re.compile(
     r'\bque (hago|puedo hacer|debo hacer|me tomo|tomo|me pongo)\b'
     r'|\bcomo (calmo|alivio|bajo|quito|controlo|me cuido|cuido|limpio|me cepillo)\b'
     r'|\bpuedo (tomar|comer|beber|cepillar|enjuag|fumar|hacer|usar|lavar|dormir|hacer ejercicio)\w*'
-    r'|\bes normal\b|\bdebo (tomar|seguir|usar|evitar)\b|\bque (debo|puedo) (comer|evitar|tomar)\b'
-    r'|\bcada cuant[oa]s?\b|\bhasta cuando\b'
+    r'|\bes normal\b|\bes comun\b|\bdebo (tomar|seguir|usar|evitar)\b|\bque (debo|puedo) (comer|evitar|tomar)\b'
+    r'|\bcada cuant[oa]s?\b|\bhasta cuando\b|\bse puede\b|\bque pasa si\b|\bcuando (puedo|podre)\b'
+    r'|\bcuant[oa]s? (dias|tiempo|horas|veces)\b|\besta bien (si|que)\b|\bque no (debo|puedo)\b'
+    r'|\bpor que (me|todavia|aun|sigue)\b'
+    r'|^\s*(y )?si (quiero |puedo |me )?(tomo|tomar|bebo|beber|como|comer|fumo|fumar|hago|nado|manejo|voy)\b'
+    r'|\b(puedo|podria|se puede) (tomar|beber|comer|fumar|vapear|nadar|manejar|trabajar|ir)\b'
 )
 APPOINTMENT_REQUEST = re.compile(
     r'\b(agendar|agendarme|reservar)\b'
@@ -165,6 +170,16 @@ def asks_comparison(question):
     return 'ayer' in words and 'mejor' in words
 
 
+QUESTION_SENTENCE = re.compile(r'¿[^?¿]*\?|[^.!?¿«»]*\?')
+
+
+def split_questions(text):
+    """Separa las preguntas que el modelo dejó dentro de su respuesta: «Lamento… ¿Está hinchada?»."""
+    questions = [' '.join(match.group().split()) for match in QUESTION_SENTENCE.finditer(text or '')]
+    body = ' '.join(QUESTION_SENTENCE.sub(' ', text or '').split())
+    return re.sub(r'\s+([.,;!])', r'\1', body), [question for question in questions if len(question) > 3]
+
+
 def redundant(question, collected):
     """Pregunta ya hecha hoy o sobre algo que el paciente ya contó."""
     return (already_asked(question, collected.get('asked', []))
@@ -214,6 +229,10 @@ def local_turn(plan, collected, extracted=None, text=''):
     if extracted['symptoms']:
         # Sin nombrar la categoría que detectó el sistema: el paciente nunca ve el triaje.
         reply = 'Lamento que estés con esa molestia; gracias por contármelo, así tu odontólogo estará al tanto.'
+        # Se le recuerda, con las palabras exactas, el cuidado de su tratamiento que viene al caso.
+        reminder = guidelines.reminder_for(plan, extracted['symptoms'])
+        if reminder:
+            reply += f' Recuerda: «{reminder.text}».'
         return {'reply': reply, 'question': question}
     if any(care.values()):
         return {'reply': CARE_DONE + ' Cuéntame más tarde cómo sigues.', 'question': None}
@@ -238,6 +257,11 @@ def _llm_request(plan, conversation, collected, patient):
     payload = {
         'contexto_del_tratamiento': plan_context(plan),
         'codigo_de_protocolo': plan.clinical_procedure.code if plan.clinical_procedure_id else None,
+        # Lo único que puede recordarle al paciente, con estas mismas palabras.
+        'directrices_del_tratamiento': {
+            'texto_del_odontologo': {key: mask(value, patient) for key, value in guidelines.doctor_text(plan).items()},
+            'cuidados_del_protocolo': list(plan.clinical_procedure.care_items or []) if plan.clinical_procedure_id else [],
+        },
         'datos_reunidos_hoy': {key: value for key, value in collected.items() if key not in ('asked', 'appointment')},
         'preguntas_ya_hechas_hoy': collected.get('asked', []),
         'conversacion': history,
@@ -278,7 +302,10 @@ def wants_appointment(text):
     return bool(APPOINTMENT_REQUEST.search(plain(text)))
 
 
-QUESTION_START = re.compile(r'^\s*(que|como|puedo|debo|es normal|cada|hasta|cuando|cuanto|se puede|tengo que)\b')
+QUESTION_START = re.compile(
+    r'^\s*(que|como|puedo|debo|es normal|cada|hasta|cuando|cuanto|cuantos|cuantas|se puede|tengo que|esta bien|por que'
+    r'|y si|si (quiero |puedo |me )?(tomo|tomar|bebo|beber|como|comer|fumo|fumar|hago|nado|manejo|voy))\b'
+)
 
 
 def wants_instructions(text):
@@ -609,13 +636,16 @@ def _turn(patient, plan, text, pain_level, comparison, appointment_date, stream)
                 collected['comparison'] = turn.comparacion
             for mention in turn.cuidados:
                 collected.setdefault('care', {}).setdefault(mention.categoria, mention.cumplido)
-            question = turn.pregunta
+            # Una sola pregunta por turno: si el modelo también la escribió en la respuesta, se quita de ahí
+            # (si no, el paciente la leería dos veces).
+            body, inline = split_questions(turn.respuesta)
+            question = turn.pregunta or (inline[-1] if inline else None)
             if question and redundant(question, collected):
                 # El modelo no puede volver a preguntar lo que ya se preguntó o ya se sabe.
                 question = next_question(plan, collected)
             if len(collected.get('asked', [])) >= MAX_QUESTIONS_PER_DAY:
                 question = None
-            reply = {'reply': turn.respuesta, 'question': question}
+            reply = {'reply': body or ('' if question else 'Gracias por contarme.'), 'question': question}
             llm_view = {
                 'sintomas': [item.model_dump() for item in turn.sintomas],
                 'cuidados': [item.model_dump() for item in turn.cuidados],

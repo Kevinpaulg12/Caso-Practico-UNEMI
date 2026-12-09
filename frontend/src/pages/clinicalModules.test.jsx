@@ -134,8 +134,59 @@ describe('Módulos con datos reales', () => {
     expect(within(detail).getByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/panel-doctor/tratamientos/8');
     expect(detail).toHaveTextContent('Piezas 38');
     expect(detail).toHaveTextContent('Amoxicilina, Ibuprofeno');
-    // El encabezado del PDF nombra al odontólogo.
-    expect(screen.getByText(/Informe de tratamientos · Dr\(a\). Laura Mora/)).toBeInTheDocument();
+    // La línea del periodo nombra al odontólogo.
+    expect(screen.getByText(/Dr\(a\). Laura Mora/)).toBeInTheDocument();
+  });
+
+  it('Reports pide el mes y descarga el PDF que arma el servidor', async () => {
+    const summary = {
+      days: 30, period: { label: 'Noviembre de 2026', since: '2026-11-01', until: '2026-11-30', month: '2026-11' },
+      patients_monitored: 1, reports_total: 2, alerts_medium: 0, alerts_high: 1,
+      average_followup_days: 2, risk_distribution: { Bajo: 0, Medio: 0, Alto: 1 },
+      pain_by_day: [], top_symptoms: [], high_pain_threshold: 7,
+      attention: [{
+        patient_id: 3, patient_name: 'Ana Ruiz', treatment_id: 8, procedure: 'Exodoncia simple', day: 2, pain_level: 8,
+        risk_level: 'Alto', reasons: ['Dolor intenso'], red_days: 1, last_report: '2026-11-20T10:00:00Z',
+      }],
+      controls: { overdue: [{ treatment_id: 8, patient_name: 'Ana Ruiz', procedure: 'Exodoncia simple', date: '2026-11-25', days_left: -3 }], upcoming: [], window_days: 14 },
+    };
+    api.get.mockImplementation(async (url, options) => {
+      if (url === '/reports/summary/') return { data: summary };
+      if (url === '/reports/pdf/') return { data: new Blob(['%PDF'], { type: 'application/pdf' }), options };
+      throw new Error(url);
+    });
+    const createObjectURL = vi.fn(() => 'blob:informe');
+    globalThis.URL.createObjectURL = createObjectURL;
+    globalThis.URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    renderAt(<Reports />);
+
+    const attention = await screen.findByRole('region', { name: 'Pacientes que requieren atención' });
+    expect(within(attention).getByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/panel-doctor/tratamientos/8');
+    expect(attention).toHaveTextContent('Dolor intenso');
+    expect(screen.getByRole('region', { name: 'Controles' })).toHaveTextContent('Atrasado 3 d');
+    // Por defecto se pide el mes en curso.
+    expect(api.get).toHaveBeenCalledWith('/reports/summary/', { params: { month: expect.stringMatching(/^\d{4}-\d{2}$/) } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descargar PDF' }));
+    await waitFor(() => expect(click).toHaveBeenCalled());
+    expect(api.get).toHaveBeenCalledWith('/reports/pdf/', { params: { month: expect.any(String) }, responseType: 'blob' });
+    expect(createObjectURL).toHaveBeenCalled();
+    // Ya no se imprime la pantalla.
+    expect(screen.queryByRole('button', { name: /Imprimir/ })).not.toBeInTheDocument();
+    click.mockRestore();
+  });
+
+  it('Reports explica si el PDF no se pudo generar', async () => {
+    api.get.mockImplementation(async (url) => {
+      if (url === '/reports/summary/') {
+        return { data: { days: 30, patients_monitored: 0, reports_total: 0, alerts_medium: 0, alerts_high: 0, average_followup_days: null, risk_distribution: { Bajo: 0, Medio: 0, Alto: 0 }, pain_by_day: [], top_symptoms: [], high_pain_threshold: 7 } };
+      }
+      throw Object.assign(new Error('429'), { response: { status: 429 } });
+    });
+    renderAt(<Reports />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('muchos informes');
   });
 
   it('Discharges lista los tratamientos cerrados', async () => {

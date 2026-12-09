@@ -54,6 +54,8 @@ MIDDLEWARE = [
     # Mide cada petición (cabecera Server-Timing) y registra las lentas.
     'core.middleware.RequestTimingMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    # No-caché y CSP estricta en las respuestas de la API (datos de salud).
+    'core.middleware.ApiSecurityHeadersMiddleware',
     # Sirve los estáticos del /admin en producción (Render no tiene un servidor web aparte).
     'whitenoise.middleware.WhiteNoiseMiddleware',
     # Comprime las respuestas JSON de más de 200 bytes (listados, historial, catálogo).
@@ -229,7 +231,19 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = env.int('SECURE_HSTS_SECONDS', default=3600)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=False)
     SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Cabeceras de seguridad (en todos los entornos).
+X_FRAME_OPTIONS = 'DENY'
+SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+# Ninguna petición de la API necesita cuerpos grandes: se rechazan antes de procesarlos.
+DATA_UPLOAD_MAX_MEMORY_SIZE = env.int('DATA_UPLOAD_MAX_MEMORY_SIZE', default=1024 * 1024)
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 500
 
 REST_FRAMEWORK = {
     # Todos los listados van paginados; el cliente puede pedir hasta 100 por página (?page_size=).
@@ -244,12 +258,25 @@ REST_FRAMEWORK = {
         'users.permissions.TermsAccepted',
         'users.permissions.PasswordChangeCompleted',
     ],
+    # Límite general por usuario (o por IP si no ha iniciado sesión): frena el abuso y la extracción masiva.
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.UserRateThrottle',
+        'rest_framework.throttling.AnonRateThrottle',
+    ],
     'DEFAULT_THROTTLE_RATES': {
+        'user': env('THROTTLE_USER', default='600/min'),
+        'anon': env('THROTTLE_ANON', default='60/min'),
         'login': '10/min',
         # Acota el gasto en el modelo de lenguaje por usuario.
         'assistant': '30/min',
         'ai': '20/hour',
+        # El PDF del informe es la petición más costosa del odontólogo.
+        'reports': '30/hour',
     },
+    # En producción la API solo responde JSON: sin la interfaz navegable de DRF.
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'] + (
+        ['rest_framework.renderers.BrowsableAPIRenderer'] if DEBUG else []
+    ),
 }
 
 # Configuración de JWT (Opcional pero recomendada)

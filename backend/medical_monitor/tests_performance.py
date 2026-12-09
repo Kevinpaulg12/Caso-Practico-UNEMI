@@ -16,9 +16,9 @@ from .models import AlertSettings, ClinicalProcedure, ControlVisit, TreatmentPha
 
 # Ningún listado necesita más consultas que estas, tenga los datos que tenga.
 QUERY_BUDGET = 6
-# El informe agrega varias tablas (reportes, tratamientos, recetas, altas, citas y controles): una consulta
-# fija por tabla, sin importar cuántos datos haya.
-ENDPOINT_BUDGETS = {'/api/reports/summary/': 8}
+# El informe agrega varias tablas (reportes, tratamientos, recetas, altas, citas, controles pendientes y
+# cuidados cumplidos): una consulta fija por tabla, sin importar cuántos datos haya.
+ENDPOINT_BUDGETS = {'/api/reports/summary/': 10}
 
 # Listados que más se consultan, por rol.
 DOCTOR_ENDPOINTS = [

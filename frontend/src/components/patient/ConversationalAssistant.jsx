@@ -243,7 +243,7 @@ export default function ConversationalAssistant({ canTalk, onActivity, contact =
 
         {error && <p role="alert" className="text-xs text-rose-600">{error}</p>}
         <p className="text-[11px] text-slate-500">
-          El asistente no reemplaza a tu odontólogo. Cuando preguntes qué hacer, te responderá solo con las indicaciones que él te dejó.
+          El asistente no reemplaza a tu odontólogo. Cuando preguntes qué hacer o si algo es normal, te responderá solo con las indicaciones de tu odontólogo y los cuidados de tu tratamiento.
         </p>
       </div>
     </section>

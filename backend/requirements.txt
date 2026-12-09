@@ -12,3 +12,5 @@ redis==5.2.1
 click==8.1.8
 gunicorn==23.0.0
 whitenoise==6.9.0
+# Informe mensual del odontólogo en PDF (generado en el servidor, sin navegador).
+reportlab==4.5.1

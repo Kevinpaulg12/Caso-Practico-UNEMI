@@ -73,7 +73,7 @@ export default function AppointmentRequests({ refreshKey, onRequest }) {
         </ul>
       )}
       {!upcoming && (
-        <button type="button" onClick={onRequest} className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline">
+        <button type="button" onClick={onRequest} className="mt-2 inline-flex min-h-[2.75rem] items-center gap-1.5 rounded-lg text-xs font-bold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-600">
           <IconCalendar className="h-3.5 w-3.5 shrink-0" />Pedir una cita al asistente
         </button>
       )}

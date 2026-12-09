@@ -308,8 +308,9 @@ class GroundedAnswerTests(AIFixture):
         from .ai.explain import GroundedAnswer
         cases = (
             ('No comas alimentos duros', 'llm', '«No comas alimentos duros»'),
-            # Una «cita» que el odontólogo no escribió se descarta: decide la búsqueda local.
-            ('Toma ibuprofeno 600 mg cada 6 horas', 'local', ASK_DOCTOR),
+            # Una «cita» que el odontólogo no escribió se descarta: decide la búsqueda local, que relaciona
+            # «masticar» con lo que indicó sobre la comida.
+            ('Toma ibuprofeno 600 mg cada 6 horas', 'local', '«No comas alimentos duros»'),
         )
         for quote, source, expected in cases:
             with self.subTest(quote=quote):

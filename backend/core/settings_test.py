@@ -17,7 +17,10 @@ DATABASES = {
 PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
-    'DEFAULT_THROTTLE_RATES': {'login': '10000/min', 'assistant': '10000/min', 'ai': '10000/min'},
+    'DEFAULT_THROTTLE_RATES': {
+        'user': '100000/min', 'anon': '100000/min', 'login': '10000/min', 'assistant': '10000/min',
+        'ai': '10000/min', 'reports': '10000/min',
+    },
 }
 EMAIL_IN_BACKGROUND = False
 # Sin caché de catálogos: cada prueba ve exactamente los datos que crea.

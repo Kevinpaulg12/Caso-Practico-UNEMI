@@ -72,6 +72,19 @@ describe('Resumen clínico (IA)', () => {
     expect(api.post).toHaveBeenCalledWith('/treatment-plans/5/summary/');
   });
 
+  it('muestra la tendencia, la curva de dolor y lo que se sale del protocolo', async () => {
+    api.post.mockResolvedValue({ data: { ...summary, content: { ...summary.content,
+      tendencia: 'empeorando', curva_eva: [{ dia: 1, eva: 3 }, { dia: 2, eva: 8 }],
+      fuera_de_lo_esperado: ['Inflamación en el día 5 (el protocolo la espera hasta el día 3)'],
+      preguntas_para_el_control: ['¿Aplica frío?'] } } });
+    render(<AISummaryCard patientId={9} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Generar resumen' }));
+    expect(await screen.findByText('Tendencia: Empeorando')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Dolor (EVA) por día de seguimiento' })).toHaveTextContent('3 el día 1→8 el día 2');
+    expect(screen.getByText(/Inflamación en el día 5/)).toBeInTheDocument();
+    expect(screen.getByText('¿Aplica frío?')).toBeInTheDocument();
+  });
+
   it('avisa del límite de uso', async () => {
     api.post.mockRejectedValue({ response: { status: 429 } });
     render(<AISummaryCard patientId={9} />);

@@ -3,6 +3,7 @@ import time
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.test.utils import override_settings
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
@@ -34,8 +35,13 @@ class Command(BaseCommand):
         count = options['requests']
         if count < 1:
             raise CommandError('Indica al menos una petición.')
+        # Igual que gunicorn al arrancar (core/wsgi.py): rutas y PLN cargados antes de medir.
+        from core.warmup import warm_up
+        warm_up()
         try:
-            with transaction.atomic():
+            # Como en producción, el correo de una alerta roja sale en segundo plano tras confirmar la
+            # transacción: no forma parte del tiempo que espera el paciente (aquí nunca se confirma).
+            with override_settings(EMAIL_IN_BACKGROUND=True), transaction.atomic():
                 durations = self.measure(count)
                 raise Rollback
         except Rollback:
@@ -47,7 +53,7 @@ class Command(BaseCommand):
             ('Peticiones', f'{count}'),
             ('Mediana', f'{statistics.median(durations) * 1000:.1f} ms'),
             ('Percentil 95', f'{p95 * 1000:.1f} ms'),
-            ('Máximo', f'{worst * 1000:.1f} ms'),
+            ('Máximo', f'{worst * 1000:.1f} ms (petición {durations.index(worst) + 1})'),
             ('Umbral (RNF02)', f'{options["threshold"] * 1000:.0f} ms'),
         ]
         for label, value in rows:
@@ -66,6 +72,9 @@ class Command(BaseCommand):
         touch(patient, force=True)
         client = APIClient(HTTP_HOST='localhost')
         client.credentials(HTTP_AUTHORIZATION=f'Bearer {AccessToken.for_user(patient)}')
+        # gunicorn arma la cadena de middleware al arrancar (WhiteNoise indexa los estáticos, ~0,6 s);
+        # el cliente de pruebas lo haría en la primera petición medida.
+        client.handler.load_middleware()
         durations = []
         for index in range(count):
             payload = {

@@ -1,7 +1,9 @@
 """Informe de la actividad clínica de un odontólogo: los tratamientos que inició y lo que hizo con ellos."""
 from collections import Counter, defaultdict
+from datetime import timedelta
 
 from django.db.models import Count, Q
+from django.utils import timezone
 
 from .models import AppointmentRequest, ClinicalProcedure, ControlVisit, Prescription, TreatmentChange, TreatmentPlan
 
@@ -13,13 +15,18 @@ def _name(user):
     return (user.get_full_name() or user.username) if user else ''
 
 
-def treatment_report(doctor, since):
-    """Tratamientos iniciados por el odontólogo desde `since` (inclusive), con sus controles, recetas y altas."""
-    since_date = since.date()
+def treatment_report(doctor, since, until=None):
+    """Tratamientos iniciados por el odontólogo en [since, until), con sus controles, recetas y altas."""
+    until = until or timezone.now()
+    since_date = timezone.localtime(since).date()
+    # Último día incluido: un periodo que termina a medianoche no incluye el día siguiente.
+    until_date = timezone.localtime(until - timedelta(microseconds=1)).date()
+    in_period = Q(created_at__gte=since, created_at__lt=until)
     plans = list(
         TreatmentPlan.objects
         .filter(doctor=doctor)
-        .filter(Q(start_date__gte=since_date) | Q(start_date__isnull=True, created_at__gte=since))
+        .filter(Q(start_date__gte=since_date, start_date__lte=until_date)
+                | Q(start_date__isnull=True, created_at__gte=since, created_at__lt=until))
         .select_related('patient', 'clinical_procedure')
         .annotate(
             controls_count=Count('controls', distinct=True),
@@ -33,23 +40,23 @@ def treatment_report(doctor, since):
     medications = defaultdict(list)
     prescribed = Counter()
     for plan_id, name, created_at in (
-        Prescription.objects.filter(doctor=doctor).filter(Q(treatment_plan_id__in=plan_ids) | Q(created_at__gte=since))
+        Prescription.objects.filter(doctor=doctor).filter(Q(treatment_plan_id__in=plan_ids) | in_period)
         .exclude(medication_name='').order_by('created_at').values_list('treatment_plan_id', 'medication_name', 'created_at')
     ):
         if plan_id in plan_ids and name not in medications[plan_id]:
             medications[plan_id].append(name)
-        if created_at >= since:
+        if since <= created_at < until:
             prescribed[name] += 1
     # Una sola consulta: el alta de sus tratamientos y las altas que dio en el periodo.
     discharged_on, discharges_given = {}, 0
     for plan_id, author_id, created_at in (
         TreatmentChange.objects.filter(kind=TreatmentChange.Kind.DISCHARGE)
-        .filter(Q(treatment_plan_id__in=plan_ids) | Q(author=doctor, created_at__gte=since))
+        .filter(Q(treatment_plan_id__in=plan_ids) | (Q(author=doctor) & in_period))
         .values_list('treatment_plan_id', 'author_id', 'created_at')
     ):
         if plan_id in plan_ids:
             discharged_on[plan_id] = created_at
-        if author_id == doctor.pk and created_at >= since:
+        if author_id == doctor.pk and since <= created_at < until:
             discharges_given += 1
 
     by_procedure = {}
@@ -65,7 +72,8 @@ def treatment_report(doctor, since):
         row['patients'].add(plan.patient_id)
 
     appointments = Counter(
-        AppointmentRequest.objects.filter(doctor=doctor, starts_at__gte=since).values_list('status', flat=True)
+        AppointmentRequest.objects.filter(doctor=doctor, starts_at__gte=since, starts_at__lt=until)
+        .values_list('status', flat=True)
     )
 
     return {
@@ -74,7 +82,7 @@ def treatment_report(doctor, since):
         'treatments_active': sum(plan.is_active for plan in plans),
         'treatments_discharged': sum(not plan.is_active for plan in plans),
         'patients_treated': len({plan.patient_id for plan in plans}),
-        'controls_given': ControlVisit.objects.filter(doctor=doctor, date__gte=since_date).count(),
+        'controls_given': ControlVisit.objects.filter(doctor=doctor, date__gte=since_date, date__lte=until_date).count(),
         'discharges_given': discharges_given,
         'prescriptions_issued': sum(prescribed.values()),
         'appointments_attended': appointments[AppointmentRequest.Status.ATTENDED],

@@ -21,11 +21,12 @@ SYMPTOMS = {
     'Sangrado': ['sangrado|sangra|sangran|sangre|sangrando|hemorragia'],
     'Fiebre': ['fiebre|calentura|febril'],
     'Signos de infección': ['pus|supura|supuracion', ['mal', 'olor|sabor|aliento']],
-    'Apertura bucal limitada': ['trismo', ['no', 'puedo|logro', 'abrir', 'la?', 'boca']],
+    'Apertura bucal limitada': ['trismo', ['no', 'puedo|logro|pueda', 'abrir', 'la?', 'boca']],
     'Dificultad para tragar o respirar': [
         'disfagia|disnea',
         ['dificultad', 'para|al', 'tragar|respirar|deglutir'],
-        ['no', 'puedo|logro', 'tragar|respirar'],
+        ['no', 'puedo|logro|pueda|puede', 'tragar|respirar'],
+        ['me', 'cuesta', 'tragar|respirar'],
     ],
     'Adormecimiento': ['adormecido|adormecida|adormecimiento|hormigueo|entumecido|entumecida'],
     'Náusea o vómito': ['nausea|nauseas|vomito|vomitos|vomitar|mareo|mareos'],
@@ -99,7 +100,9 @@ UNIT_DAYS = {'hora': 0, 'horas': 0, 'dia': 1, 'dias': 1, 'semana': 7, 'semanas':
 SINCE = {'ayer': 1, 'anoche': 1, 'antier': 2, 'anteayer': 2, 'hoy': 0}
 MEDICATIONS = (
     'paracetamol|acetaminofen|ibuprofeno|ibuprofen|amoxicilina|clindamicina|ketorolaco|naproxeno|'
-    'diclofenaco|metronidazol|clorhexidina|dexametasona|azitromicina|tramadol|nimesulida|celecoxib'
+    'diclofenaco|metronidazol|clorhexidina|dexametasona|azitromicina|tramadol|nimesulida|celecoxib|'
+    'aspirina|acido acetilsalicilico|metamizol|dipirona|ketoprofeno|meloxicam|etoricoxib|codeina|'
+    'cefalexina|penicilina|prednisona|loratadina|omeprazol'
 )
 DOSE_UNITS = 'mg|g|gr|ml|mcg|ui|%'
 

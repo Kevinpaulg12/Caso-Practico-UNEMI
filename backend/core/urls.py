@@ -21,6 +21,7 @@ from medical_monitor.views_clinical import (
     MedicationGuideViewSet,
     ClinicalHistoryView,
     PatientDischargeView,
+    ReportsPdfView,
     ReportsSummaryView,
 )
 from medical_monitor.views_agenda import AgendaView, DoctorNotificationsView, DoctorScheduleView, TimeOffPreviewView, TimeOffViewSet
@@ -78,6 +79,7 @@ urlpatterns = [
     path('api/session/ping/', SessionPingView.as_view(), name='session-ping'),
     path('api/alert-settings/', AlertSettingsView.as_view(), name='alert-settings'),
     path('api/reports/summary/', ReportsSummaryView.as_view(), name='reports-summary'),
+    path('api/reports/pdf/', ReportsPdfView.as_view(), name='reports-pdf'),
     path('api/discharges/', DischargeListView.as_view(), name='discharges'),
     path('api/patients/<int:patient_id>/discharge/', PatientDischargeView.as_view(), name='patient-discharge'),
     path('api/patients/<int:patient_id>/credentials/', PatientCredentialsView.as_view(), name='patient-credentials'),

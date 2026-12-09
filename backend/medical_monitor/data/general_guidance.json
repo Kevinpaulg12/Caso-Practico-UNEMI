@@ -1,0 +1,87 @@
+{
+  "_nota": "Recomendaciones generales de la clínica para dudas frecuentes del paciente (alcohol, gaseosas, fumar, ejercicio...). El asistente solo las usa si ni el odontólogo ni el protocolo del tratamiento responden la duda, y siempre las cita tal cual. Cada recomendación aplica a las especialidades indicadas en 'especialidades' ('*' = todas); la primera que coincide con la especialidad del tratamiento es la que se usa. Son textos orientativos para la demostración: el equipo clínico debe validarlos.",
+  "recomendaciones": [
+    {
+      "tema": "alcohol",
+      "textos": [
+        {"especialidades": ["*"], "texto": "No tomes bebidas alcohólicas (cerveza, vino, licor) mientras tomes la medicación indicada ni durante los primeros días de recuperación: el alcohol retrasa la cicatrización y puede interactuar con analgésicos y antibióticos"}
+      ]
+    },
+    {
+      "tema": "gaseosa",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Evita las bebidas gaseosas y muy azucaradas (cola, refrescos, bebidas energizantes) durante las primeras 48 horas. Después tómalas con moderación, sin sorbete, y enjuágate la boca con agua al terminar"},
+        {"especialidades": ["ortodoncia"], "texto": "Limita las gaseosas y bebidas azucaradas: con brackets o alineadores favorecen las manchas y las caries. Si las tomas, enjuágate con agua y cepíllate después; si usas alineadores, retíralos antes de tomarlas"},
+        {"especialidades": ["*"], "texto": "Toma las bebidas gaseosas y azucaradas con moderación y enjuágate la boca con agua al terminar"}
+      ]
+    },
+    {
+      "tema": "caliente",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Evita alimentos y bebidas calientes (café, té, sopas) durante las primeras 24 horas; prefiérelos fríos o tibios"},
+        {"especialidades": ["operatoria", "estetica", "endodoncia", "protesis"], "texto": "Si sientes sensibilidad, prefiere alimentos y bebidas tibios en lugar de muy fríos o muy calientes durante los primeros días"}
+      ]
+    },
+    {
+      "tema": "fumar",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "No fumes ni uses vapeador durante al menos 72 horas, idealmente hasta que cicatrice la herida: fumar retrasa la curación y aumenta el riesgo de infección"},
+        {"especialidades": ["*"], "texto": "Evita fumar o vapear: mancha los dientes y empeora la salud de las encías"}
+      ]
+    },
+    {
+      "tema": "actividad",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Evita el ejercicio intenso y cargar peso durante 48 a 72 horas: el esfuerzo aumenta la presión en la zona y puede provocar sangrado"},
+        {"especialidades": ["*"], "texto": "Puedes hacer tu actividad habitual; si practicas deportes de contacto, usa un protector bucal"}
+      ]
+    },
+    {
+      "tema": "nadar",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Evita piscinas, el mar y los baños de vapor durante los primeros días, mientras cicatriza la herida"}
+      ]
+    },
+    {
+      "tema": "dormir",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "La primera noche duerme con la cabeza un poco elevada, con una almohada extra, para disminuir la hinchazón y el sangrado"}
+      ]
+    },
+    {
+      "tema": "picante",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Evita comidas picantes, ácidas o muy condimentadas durante los primeros días: irritan la herida"},
+        {"especialidades": ["ortodoncia"], "texto": "Las comidas ácidas o picantes pueden molestar si tienes llagas por los brackets; prefiérelas suaves mientras sanan"}
+      ]
+    },
+    {
+      "tema": "pegajoso",
+      "textos": [
+        {"especialidades": ["ortodoncia"], "texto": "Evita chicles, caramelos, maní y alimentos duros o pegajosos: pueden despegar los brackets o doblar el alambre"},
+        {"especialidades": ["protesis", "estetica"], "texto": "Evita masticar chicle y alimentos muy pegajosos o duros, que pueden despegar o dañar la restauración"}
+      ]
+    },
+    {
+      "tema": "manejar",
+      "textos": [
+        {"especialidades": ["*"], "texto": "Si te pusieron sedación o tomas un analgésico que da sueño, no manejes hasta que pase el efecto"}
+      ]
+    },
+    {
+      "tema": "trabajo",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Puedes volver a tus actividades ligeras (trabajo, clases) al día siguiente; evita los esfuerzos físicos los primeros 2 a 3 días"},
+        {"especialidades": ["*"], "texto": "Puedes seguir con tus actividades normales (trabajo, clases) el mismo día"}
+      ]
+    },
+    {
+      "tema": "higiene",
+      "textos": [
+        {"especialidades": ["cirugia", "implantologia", "periodoncia"], "texto": "Cepíllate con suavidad desde el día siguiente, sin tocar la zona operada; no hagas enjuagues fuertes ni escupas durante las primeras 24 horas"},
+        {"especialidades": ["ortodoncia"], "texto": "Cepíllate después de cada comida, alrededor de cada bracket, y usa cepillo interdental o hilo dental una vez al día"},
+        {"especialidades": ["*"], "texto": "Cepíllate al menos dos veces al día con pasta con flúor y usa hilo dental una vez al día"}
+      ]
+    }
+  ]
+}

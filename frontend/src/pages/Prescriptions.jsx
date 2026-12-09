@@ -291,10 +291,16 @@ export default function Prescriptions() {
           <ConversationalAssistant canTalk={Boolean(activePlan) || discharged} discharged={discharged} onActivity={onActivity} contact={profile?.doctor_contact ?? null} />
         </div>
 
-        {/* Mis cuidados: primero la medicación y sus posibles efectos; después, los cuidados del día. */}
-        <div id="seccion-cuidados" hidden={section !== 'cuidados'} className="ds-enter space-y-6">
-          <MyMedication prescriptions={allPrescriptions} />
-          {careOpened && <CareChecklist canReport={Boolean(activePlan)} />}
+        {/* Mis cuidados: primero lo que hay que hacer hoy; al lado (o debajo en móvil), la medicación y sus efectos. */}
+        <div id="seccion-cuidados" hidden={section !== 'cuidados'} className="ds-enter">
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+            <div className="min-w-0 lg:sticky lg:top-4">
+              {careOpened && <CareChecklist canReport={Boolean(activePlan)} />}
+            </div>
+            <div className="min-w-0">
+              <MyMedication prescriptions={allPrescriptions} />
+            </div>
+          </div>
         </div>
       </div>
     </PatientLayout>

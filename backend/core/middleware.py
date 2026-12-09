@@ -8,6 +8,31 @@ from django.db import connection
 logger = logging.getLogger('dentalsense.performance')
 
 
+class ApiSecurityHeadersMiddleware:
+    """Cabeceras para las respuestas de la API, que llevan datos de salud.
+
+    - Cache-Control: no-store: ni el navegador ni un proxy guardan una copia (LOPDP). Una vista
+      puede fijar su propia política (p. ej. la comprobación de salud) y se respeta.
+    - Content-Security-Policy restrictiva: la API devuelve JSON o PDF, nunca una página que deba
+      ejecutar scripts; si alguien lograra inyectar HTML, el navegador no lo ejecutaría.
+    - Permissions-Policy: la API no usa cámara, micrófono ni ubicación.
+    """
+
+    CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.path.startswith('/api/'):
+            response.setdefault('Cache-Control', 'no-store')
+            response.setdefault('Content-Security-Policy', self.CSP)
+            response.setdefault('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+            response.setdefault('X-Content-Type-Options', 'nosniff')
+        return response
+
+
 class RequestTimingMiddleware:
     """Añade la cabecera Server-Timing y registra las peticiones lentas.
 

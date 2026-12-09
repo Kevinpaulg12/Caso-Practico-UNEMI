@@ -1,0 +1,83 @@
+# Integración continua: en cada push y pull request se prueban backend y frontend, se construye la
+# interfaz y se revisan dependencias con vulnerabilidades conocidas y la configuración de producción.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Django + PLN)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Dependencias
+        run: |
+          pip install -r requirements.txt
+          python -m spacy download es_core_news_sm
+      - name: Migraciones al día
+        run: python manage.py makemigrations --check --dry-run --settings=core.settings_test
+      - name: Pruebas
+        run: python manage.py test --settings=core.settings_test
+      - name: Latencia de los autorreportes (RNF02)
+        run: python manage.py test medical_monitor.tests_requirements.RNF02LatencyTests --settings=core.settings_test
+      - name: Configuración de producción
+        env:
+          DEBUG: 'False'
+          SECRET_KEY: ci-${{ github.run_id }}-clave-larga-solo-para-la-comprobacion
+          ALLOWED_HOSTS: dentalsense.example
+        run: python manage.py check --deploy --fail-level ERROR
+
+  frontend:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Pruebas
+        run: npm test
+      - name: Build de producción
+        run: npm run build
+
+  security:
+    name: Dependencias vulnerables
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python (pip-audit)
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: npm (solo dependencias de producción)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high
