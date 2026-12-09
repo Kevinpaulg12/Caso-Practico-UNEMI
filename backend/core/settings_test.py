@@ -8,6 +8,8 @@ os.environ.setdefault('SECRET_KEY', 'solo-para-pruebas')
 
 from .settings import *  # noqa: E402,F401,F403
 
+SECURE_SSL_REDIRECT = False
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
