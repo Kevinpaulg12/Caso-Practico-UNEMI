@@ -2,6 +2,7 @@
 import json
 from unittest.mock import MagicMock, patch
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.mail import EmailMultiAlternatives, send_mail
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -14,6 +15,11 @@ def fake_response(status=201):
     response = MagicMock(status=status)
     response.__enter__.return_value = response
     return response
+
+
+class TestSettingsTests(SimpleTestCase):
+    def test_https_redirect_is_disabled_for_test_client(self):
+        self.assertFalse(settings.SECURE_SSL_REDIRECT)
 
 
 @override_settings(EMAIL_BACKEND='core.email_brevo.BrevoEmailBackend', BREVO_API_KEY='clave-de-prueba',
