@@ -42,3 +42,5 @@ skills-lock.json
 
 .agents/
 skills-lock.json
+
+docs/*.pdf

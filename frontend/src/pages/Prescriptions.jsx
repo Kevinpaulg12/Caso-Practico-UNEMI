@@ -13,7 +13,6 @@ import CareChecklist from '../components/patient/CareChecklist';
 import MyMedication from '../components/patient/MyMedication';
 import PastTreatments from '../components/patient/PastTreatments';
 import PlainInstructions from '../components/patient/PlainInstructions';
-import RemindersBanner from '../components/patient/RemindersBanner';
 import TreatmentProgress from '../components/patient/TreatmentProgress';
 import {
   IconPill,
@@ -215,8 +214,6 @@ export default function Prescriptions() {
   return (
     <PatientLayout {...layout}>
       <div className="space-y-5 text-[#12233d]">
-        {activePlan && <RemindersBanner onAction={goTo} />}
-
         {/* Las secciones inactivas se ocultan sin desmontarse: un mensaje a medio escribir no se pierde. */}
         <div id="seccion-tratamiento" hidden={section !== 'tratamiento'} className={`${section === 'tratamiento' ? 'grid' : 'hidden'} ds-enter grid-cols-1 gap-6 lg:grid-cols-12`}>
           <div className="min-w-0 space-y-6 lg:col-span-8">

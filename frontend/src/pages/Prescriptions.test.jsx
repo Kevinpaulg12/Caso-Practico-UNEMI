@@ -240,15 +240,29 @@ describe('Mi tratamiento', () => {
     expect(screen.getByText('Día 1 desde tu última intervención')).toBeInTheDocument();
   });
 
-  it('los recordatorios llevan a la sección que corresponde, sin el aviso de «¿Cómo te sientes hoy?»', async () => {
+  it('los recordatorios están en la campana y llevan a la sección que corresponde, sin el aviso de «¿Cómo te sientes hoy?»', async () => {
+    localStorage.clear();
     await show({ '/reminders/': [
       { kind: 'report', key: 'report:5', text: '¿Cómo te sientes hoy? Cuéntaselo al asistente.' },
+      { kind: 'control', key: 'control:5', text: 'Tu control de exodoncia simple toca el jueves 10 de diciembre.' },
       { kind: 'care', key: 'care:5', text: 'Aún no marcas tus cuidados de hoy.' },
     ] });
-    expect(await screen.findByText('Aún no marcas tus cuidados de hoy.')).toBeInTheDocument();
-    expect(screen.queryByText(/Cuéntaselo al asistente/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver mis cuidados' }));
+    // Ya no ocupan espacio en la pantalla: solo se ven al abrir la campana junto al perfil.
+    const bell = await screen.findByRole('button', { name: 'Notificaciones (2 nuevas)' });
+    expect(screen.queryByText('Aún no marcas tus cuidados de hoy.')).toBeNull();
+    fireEvent.click(bell);
+    const panel = screen.getByRole('dialog', { name: 'Notificaciones' });
+    expect(panel).toHaveTextContent('Tu control de exodoncia simple toca el jueves 10 de diciembre.');
+    expect(panel).toHaveTextContent('Aún no marcas tus cuidados de hoy.');
+    expect(panel).not.toHaveTextContent(/Cuéntaselo al asistente/);
+    expect(screen.getByRole('button', { name: 'Notificaciones' })).toHaveAttribute('aria-expanded', 'true');
+    // Pulsar la notificación lleva directo a su pantalla.
+    fireEvent.click(within(panel).getByRole('button', { name: /Aún no marcas tus cuidados/ }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(menuLink('Mis cuidados')).toHaveAttribute('aria-current', 'page');
+    fireEvent.click(screen.getByRole('button', { name: 'Notificaciones' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Tu control de exodoncia/ }));
+    expect(menuLink('Mi tratamiento')).toHaveAttribute('aria-current', 'page');
   });
 
   it('muestra su próxima cita reservada y permite cancelarla', async () => {

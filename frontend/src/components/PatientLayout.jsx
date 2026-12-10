@@ -1,4 +1,5 @@
 import PanelLayout from './PanelLayout';
+import PatientNotifications from './patient/PatientNotifications';
 import { PATIENT_SECTIONS, patientSectionPath } from './patientSections';
 
 /** Portal del paciente: el mismo menú lateral que los demás roles. El contacto está junto al chat. */
@@ -20,6 +21,7 @@ export default function PatientLayout({ section, badges = {}, title, subtitle, c
       fallbackTitle="Paciente"
       title={title ?? current?.label}
       subtitle={subtitle ?? current?.subtitle}
+      headerExtra={<PatientNotifications />}
     >
       {children}
     </PanelLayout>
